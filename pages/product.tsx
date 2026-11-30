@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { Show, PricingTable, UserButton } from '@clerk/nextjs';
+import VoiceRecorder from '../components/VoiceRecorder';
 
 function ConsultationForm() {
     const { getToken } = useAuth();
@@ -49,7 +50,10 @@ function ConsultationForm() {
                 notes,
             }),
             onmessage(ev) {
-                buffer += ev.data;
+                // The API sends JSON events: {append: "..."} for new text, or
+                // {replace: "..."} when the whole rendered output changed.
+                const event = JSON.parse(ev.data);
+                buffer = event.replace ?? buffer + (event.append ?? '');
                 setOutput(buffer);
             },
             onclose() { 
@@ -104,6 +108,11 @@ function ConsultationForm() {
                     <label htmlFor="notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                         Consultation Notes
                     </label>
+                    <VoiceRecorder
+                        onTranscript={(text) =>
+                            setNotes((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${text}` : text))
+                        }
+                    />
                     <textarea
                         id="notes"
                         required
